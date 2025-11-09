@@ -20,9 +20,8 @@ import platform
 class DOSGameRecorder:
     def __init__(self):
         self.root = tk.Tk()
-        self.root.title("DOS Game Recorder")
-        self.root.geometry("360x720")
-        self.root.resizable(False, False)
+        self.root.title("CV Dataset Builder")
+        self.root.geometry("420x1200")
 
         # Make window always on top
         self.root.attributes('-topmost', True)
@@ -35,6 +34,10 @@ class DOSGameRecorder:
         self.capture_interval = 5
         self.last_capture_time = None
         self.next_capture_countdown = 0
+
+        # Collapsible section state
+        self.region_section_collapsed = False
+        self.settings_section_collapsed = False
 
         # Output directory
         self.session_dir = None
@@ -64,155 +67,65 @@ class DOSGameRecorder:
         # Set main window background
         self.root.configure(bg=DARK_BG)
 
-        # Header with gradient effect (simulated with frame)
-        header = tk.Frame(self.root, bg="#6366f1", pady=25)
-        header.pack(fill='x')
+        # Create fixed-size main container frame (the "div")
+        self.main_container = tk.Frame(self.root, bg=DARK_BG, width=420, height=1200)
+        self.main_container.pack(fill='both', expand=True)
+        self.main_container.pack_propagate(False)  # Prevent container from shrinking to content
 
-        tk.Label(
-            header,
-            text="🎮 DOS GAME RECORDER",
-            font=("Helvetica Neue", 20, "bold"),
-            bg="#6366f1",
-            fg=TEXT_PRIMARY
-        ).pack()
+        # Main content area (pack before footer)
+        content_area = tk.Frame(self.main_container, bg=DARK_BG)
+        content_area.pack(fill='both', expand=True, padx=8, pady=8)
 
-        tk.Label(
-            header,
-            text="AI Training Dataset Builder",
-            font=("Helvetica Neue", 11),
-            bg="#6366f1",
-            fg="#e0e7ff"
-        ).pack(pady=(5, 0))
+        # Step 1: Region Selection (Collapsible)
+        self.region_outer_frame = tk.Frame(content_area, bg=DARK_BG)
+        self.region_outer_frame.pack(fill='x', pady=6)
 
-        # Current Status Section
-        status_frame = tk.LabelFrame(
-            self.root,
-            text="📊 Current Status",
-            font=("Helvetica Neue", 12, "bold"),
+        # Collapsible header
+        region_header = tk.Frame(self.region_outer_frame, bg=CARD_BG, cursor="hand2")
+        region_header.pack(fill='x')
+        region_header.bind("<Button-1>", lambda e: self.toggle_region_section())
+
+        self.region_toggle_label = tk.Label(
+            region_header,
+            text="▼ ① Select Game Area",
+            font=("Arial", 16, "bold"),
             bg=CARD_BG,
             fg=TEXT_PRIMARY,
-            padx=20,
-            pady=15,
-            relief="flat",
-            borderwidth=2,
-            highlightbackground=BORDER_COLOR,
-            highlightcolor=BORDER_COLOR,
-            highlightthickness=1
+            anchor='w',
+            padx=10,
+            pady=8
         )
-        status_frame.pack(padx=15, pady=(15, 10), fill='both')
+        self.region_toggle_label.pack(side='left', fill='x', expand=True)
+        self.region_toggle_label.bind("<Button-1>", lambda e: self.toggle_region_section())
 
-        # Region status
-        status_row1 = tk.Frame(status_frame, bg=CARD_BG)
-        status_row1.pack(fill='x', pady=5)
-        tk.Label(
-            status_row1,
-            text="Region:",
-            font=("Helvetica Neue", 10, "bold"),
-            bg=CARD_BG,
-            fg=TEXT_SECONDARY,
-            width=10,
-            anchor='w'
-        ).pack(side='left')
-        self.region_status = tk.Label(
-            status_row1,
+        self.region_status_label = tk.Label(
+            region_header,
             text="❌ Not Selected",
-            font=("Helvetica Neue", 10),
+            font=("Arial", 14),
             bg=CARD_BG,
             fg=ACCENT_RED,
-            anchor='w'
+            anchor='e',
+            padx=10
         )
-        self.region_status.pack(side='left', fill='x', expand=True)
+        self.region_status_label.pack(side='right')
 
-        # Size status
-        status_row2 = tk.Frame(status_frame, bg=CARD_BG)
-        status_row2.pack(fill='x', pady=5)
-        tk.Label(
-            status_row2,
-            text="Size:",
-            font=("Helvetica Neue", 10, "bold"),
+        # Collapsible content
+        self.region_content_frame = tk.Frame(
+            self.region_outer_frame,
             bg=CARD_BG,
-            fg=TEXT_SECONDARY,
-            width=10,
-            anchor='w'
-        ).pack(side='left')
-        self.size_status = tk.Label(
-            status_row2,
-            text="--",
-            font=("Helvetica Neue", 10),
-            bg=CARD_BG,
-            fg=TEXT_SECONDARY,
-            anchor='w'
+            padx=10,
+            pady=8
         )
-        self.size_status.pack(side='left', fill='x', expand=True)
-
-        # Interval status
-        status_row3 = tk.Frame(status_frame, bg=CARD_BG)
-        status_row3.pack(fill='x', pady=5)
-        tk.Label(
-            status_row3,
-            text="Interval:",
-            font=("Helvetica Neue", 10, "bold"),
-            bg=CARD_BG,
-            fg=TEXT_SECONDARY,
-            width=10,
-            anchor='w'
-        ).pack(side='left')
-        self.interval_status = tk.Label(
-            status_row3,
-            text="5 seconds",
-            font=("Helvetica Neue", 10),
-            bg=CARD_BG,
-            fg=TEXT_SECONDARY,
-            anchor='w'
-        )
-        self.interval_status.pack(side='left', fill='x', expand=True)
-
-        # Recording status
-        status_row4 = tk.Frame(status_frame, bg=CARD_BG)
-        status_row4.pack(fill='x', pady=5)
-        tk.Label(
-            status_row4,
-            text="Recording:",
-            font=("Helvetica Neue", 10, "bold"),
-            bg=CARD_BG,
-            fg=TEXT_SECONDARY,
-            width=10,
-            anchor='w'
-        ).pack(side='left')
-        self.recording_status = tk.Label(
-            status_row4,
-            text="⚫ Stopped",
-            font=("Helvetica Neue", 10),
-            bg=CARD_BG,
-            fg=TEXT_SECONDARY,
-            anchor='w'
-        )
-        self.recording_status.pack(side='left', fill='x', expand=True)
-
-        # Step 1: Region Selection
-        region_frame = tk.LabelFrame(
-            self.root,
-            text="① Select Game Area",
-            font=("Helvetica Neue", 12, "bold"),
-            bg=CARD_BG,
-            fg=TEXT_PRIMARY,
-            padx=20,
-            pady=15,
-            relief="flat",
-            borderwidth=2,
-            highlightbackground=BORDER_COLOR,
-            highlightthickness=1
-        )
-        region_frame.pack(padx=15, pady=(10, 10), fill='both')
+        self.region_content_frame.pack(fill='x')
 
         self.select_btn = tk.Button(
-            region_frame,
+            self.region_content_frame,
             text="📐 SELECT REGION",
             command=self.select_region_clicked,
             bg=ACCENT_BLUE,
             fg=TEXT_PRIMARY,
-            font=("Helvetica Neue", 13, "bold"),
-            pady=14,
+            font=("Arial", 16, "bold"),
+            pady=10,
             cursor="hand2",
             relief="flat",
             borderwidth=0,
@@ -222,33 +135,59 @@ class DOSGameRecorder:
         self.select_btn.pack(fill='x')
 
         tk.Label(
-            region_frame,
+            self.region_content_frame,
             text="Draw a box around the game window",
-            font=("Helvetica Neue", 9),
+            font=("Arial", 14),
             bg=CARD_BG,
             fg=TEXT_SECONDARY
         ).pack(pady=(8, 0))
 
-        # Step 2: Capture Settings
-        settings_frame = tk.LabelFrame(
-            self.root,
-            text="② Capture Settings",
-            font=("Helvetica Neue", 12, "bold"),
+        # Step 2: Capture Settings (Collapsible)
+        self.settings_outer_frame = tk.Frame(content_area, bg=DARK_BG)
+        self.settings_outer_frame.pack(fill='x', pady=6)
+
+        # Collapsible header
+        settings_header = tk.Frame(self.settings_outer_frame, bg=CARD_BG, cursor="hand2")
+        settings_header.pack(fill='x')
+        settings_header.bind("<Button-1>", lambda e: self.toggle_settings_section())
+
+        self.settings_toggle_label = tk.Label(
+            settings_header,
+            text="▼ ② Capture Settings",
+            font=("Arial", 16, "bold"),
             bg=CARD_BG,
             fg=TEXT_PRIMARY,
-            padx=20,
-            pady=15,
-            relief="flat",
-            borderwidth=2,
-            highlightbackground=BORDER_COLOR,
-            highlightthickness=1
+            anchor='w',
+            padx=10,
+            pady=8
         )
-        settings_frame.pack(padx=15, pady=(10, 10), fill='both')
+        self.settings_toggle_label.pack(side='left', fill='x', expand=True)
+        self.settings_toggle_label.bind("<Button-1>", lambda e: self.toggle_settings_section())
+
+        self.settings_status_label = tk.Label(
+            settings_header,
+            text="5 seconds",
+            font=("Arial", 14),
+            bg=CARD_BG,
+            fg=TEXT_SECONDARY,
+            anchor='e',
+            padx=10
+        )
+        self.settings_status_label.pack(side='right')
+
+        # Collapsible content
+        self.settings_content_frame = tk.Frame(
+            self.settings_outer_frame,
+            bg=CARD_BG,
+            padx=10,
+            pady=8
+        )
+        self.settings_content_frame.pack(fill='x')
 
         tk.Label(
-            settings_frame,
+            self.settings_content_frame,
             text="Capture interval:",
-            font=("Helvetica Neue", 10),
+            font=("Arial", 14),
             bg=CARD_BG,
             fg=TEXT_SECONDARY
         ).pack(anchor='w', pady=(0, 8))
@@ -268,7 +207,7 @@ class DOSGameRecorder:
         )
 
         self.interval_dropdown = ttk.Combobox(
-            settings_frame,
+            self.settings_content_frame,
             textvariable=self.interval_var,
             values=[
                 "1 second (very fast)",
@@ -280,7 +219,7 @@ class DOSGameRecorder:
                 "Custom..."
             ],
             state='readonly',
-            font=("Helvetica Neue", 10),
+            font=("Arial", 14),
             width=25,
             style="Custom.TCombobox"
         )
@@ -288,18 +227,18 @@ class DOSGameRecorder:
         self.interval_dropdown.bind('<<ComboboxSelected>>', self.on_interval_changed)
 
         # Custom interval frame (hidden by default)
-        self.custom_frame = tk.Frame(settings_frame, bg=CARD_BG)
+        self.custom_frame = tk.Frame(self.settings_content_frame, bg=CARD_BG)
         tk.Label(
             self.custom_frame,
             text="Enter seconds:",
-            font=("Helvetica Neue", 9),
+            font=("Arial", 14),
             bg=CARD_BG,
             fg=TEXT_SECONDARY
         ).pack(side='left', padx=(0, 5))
         self.custom_entry = tk.Entry(
             self.custom_frame,
             width=8,
-            font=("Helvetica Neue", 10),
+            font=("Arial", 14),
             bg=DARK_BG,
             fg=TEXT_PRIMARY,
             insertbackground=TEXT_PRIMARY,
@@ -311,40 +250,44 @@ class DOSGameRecorder:
             self.custom_frame,
             text="Apply",
             command=self.apply_custom_interval,
-            font=("Helvetica Neue", 9, "bold"),
+            font=("Arial", 14, "bold"),
             bg=ACCENT_GREEN,
             fg=TEXT_PRIMARY,
-            pady=4,
+            pady=6,
             cursor="hand2",
             relief="flat",
             borderwidth=0,
             activebackground="#45a049"
         ).pack(side='left')
 
-        # Step 3: Recording
-        recording_frame = tk.LabelFrame(
-            self.root,
+        # Step 3: Recording (Always Open)
+        recording_frame = tk.Frame(content_area, bg=CARD_BG)
+        recording_frame.pack(fill='both', expand=True, pady=6)
+
+        # Header
+        tk.Label(
+            recording_frame,
             text="③ Record",
-            font=("Helvetica Neue", 12, "bold"),
+            font=("Arial", 16, "bold"),
             bg=CARD_BG,
             fg=TEXT_PRIMARY,
-            padx=20,
-            pady=15,
-            relief="flat",
-            borderwidth=2,
-            highlightbackground=BORDER_COLOR,
-            highlightthickness=1
-        )
-        recording_frame.pack(padx=15, pady=(10, 10), fill='both')
+            anchor='w',
+            padx=10,
+            pady=8
+        ).pack(fill='x')
+
+        # Inner content
+        recording_content = tk.Frame(recording_frame, bg=CARD_BG, padx=10, pady=8)
+        recording_content.pack(fill='both', expand=True)
 
         self.record_btn = tk.Button(
-            recording_frame,
+            recording_content,
             text="▶ START RECORDING",
             command=self.toggle_recording,
             bg=ACCENT_GREEN,
             fg=TEXT_PRIMARY,
-            font=("Helvetica Neue", 14, "bold"),
-            pady=16,
+            font=("Arial", 18, "bold"),
+            pady=12,
             state='disabled',
             cursor="hand2",
             relief="flat",
@@ -352,47 +295,57 @@ class DOSGameRecorder:
             activebackground="#45a049",
             activeforeground=TEXT_PRIMARY
         )
-        self.record_btn.pack(fill='x')
+        self.record_btn.pack(fill='x', pady=(0, 15))
+
+        # Recording status indicator
+        self.recording_status = tk.Label(
+            recording_content,
+            text="⚫ Stopped",
+            font=("Arial", 16),
+            bg=CARD_BG,
+            fg=TEXT_SECONDARY
+        )
+        self.recording_status.pack(pady=(0, 10))
 
         # Status display
-        status_display = tk.Frame(recording_frame, pady=12, bg=CARD_BG)
+        status_display = tk.Frame(recording_content, pady=10, bg=CARD_BG)
         status_display.pack(fill='x')
 
         tk.Label(
             status_display,
             text="Frames captured:",
-            font=("Helvetica Neue", 10),
+            font=("Arial", 16),
             bg=CARD_BG,
             fg=TEXT_SECONDARY
         ).pack()
         self.counter_label = tk.Label(
             status_display,
             text="0",
-            font=("Helvetica Neue", 32, "bold"),
+            font=("Arial", 48, "bold"),
             bg=CARD_BG,
-            fg=ACCENT_BLUE
+            fg="#5b9cff"
         )
         self.counter_label.pack(pady=(5, 0))
 
         # Capture indicator with timestamp
-        self.capture_flash = tk.Frame(recording_frame, bg=ACCENT_GREEN, height=70)
+        self.capture_flash = tk.Frame(recording_content, bg=ACCENT_GREEN, height=60)
         self.capture_flash.pack(fill='x', pady=10)
         self.capture_flash.pack_forget()  # Hide initially
 
         self.capture_indicator = tk.Label(
             self.capture_flash,
             text="",
-            font=("Helvetica Neue", 12, "bold"),
+            font=("Arial", 18, "bold"),
             fg=TEXT_PRIMARY,
             bg=ACCENT_GREEN
         )
-        self.capture_indicator.pack(pady=12)
+        self.capture_indicator.pack(pady=10)
 
         # Countdown to next capture
         self.countdown_label = tk.Label(
-            recording_frame,
+            recording_content,
             text="",
-            font=("Helvetica Neue", 10),
+            font=("Arial", 16),
             bg=CARD_BG,
             fg=TEXT_SECONDARY
         )
@@ -404,10 +357,10 @@ class DOSGameRecorder:
             troughcolor=DARK_BG,
             background=ACCENT_BLUE,
             borderwidth=0,
-            thickness=8
+            thickness=12
         )
         self.progress = ttk.Progressbar(
-            recording_frame,
+            recording_content,
             mode='determinate',
             length=300,
             style="Custom.Horizontal.TProgressbar"
@@ -415,19 +368,19 @@ class DOSGameRecorder:
         self.progress.pack(fill='x', pady=5)
         self.progress.pack_forget()  # Hide initially
 
-        # Footer
-        footer = tk.Frame(self.root, bg=DARK_BG, padx=15, pady=15)
+        # Footer (pack AFTER content area to ensure visibility)
+        footer = tk.Frame(self.main_container, bg=DARK_BG, padx=8, pady=8)
         footer.pack(side='bottom', fill='x')
 
         self.folder_label = tk.Label(
             footer,
             text="📂 Output: Not started",
-            font=("Helvetica Neue", 9),
+            font=("Arial", 12),
             bg=DARK_BG,
             fg=TEXT_SECONDARY,
             anchor='w'
         )
-        self.folder_label.pack(fill='x', pady=(0, 10))
+        self.folder_label.pack(fill='x', pady=(0, 8))
 
         button_frame = tk.Frame(footer, bg=DARK_BG)
         button_frame.pack(fill='x')
@@ -438,7 +391,7 @@ class DOSGameRecorder:
             command=self.open_output_folder,
             bg=ACCENT_BLUE,
             fg=TEXT_PRIMARY,
-            font=("Helvetica Neue", 10, "bold"),
+            font=("Arial", 16, "bold"),
             pady=10,
             state='disabled',
             cursor="hand2",
@@ -454,13 +407,40 @@ class DOSGameRecorder:
             command=self.on_exit,
             bg="#3d4254",
             fg=TEXT_SECONDARY,
-            font=("Helvetica Neue", 10, "bold"),
+            font=("Arial", 16, "bold"),
             pady=10,
             cursor="hand2",
             relief="flat",
             borderwidth=0,
             activebackground="#4e5468"
         ).pack(side='left', fill='x', expand=True, padx=(5, 0))
+
+        # Force window size and lock it after all widgets are created
+        self.root.update_idletasks()
+        self.root.geometry("420x1200")
+        self.root.resizable(False, False)
+
+    def toggle_region_section(self):
+        """Toggle region selection section collapse"""
+        if self.region_section_collapsed:
+            self.region_content_frame.pack(fill='x')
+            self.region_toggle_label.config(text="▼ ① Select Game Area")
+            self.region_section_collapsed = False
+        else:
+            self.region_content_frame.pack_forget()
+            self.region_toggle_label.config(text="▶ ① Select Game Area")
+            self.region_section_collapsed = True
+
+    def toggle_settings_section(self):
+        """Toggle settings section collapse"""
+        if self.settings_section_collapsed:
+            self.settings_content_frame.pack(fill='x')
+            self.settings_toggle_label.config(text="▼ ② Capture Settings")
+            self.settings_section_collapsed = False
+        else:
+            self.settings_content_frame.pack_forget()
+            self.settings_toggle_label.config(text="▶ ② Capture Settings")
+            self.settings_section_collapsed = True
 
     def on_interval_changed(self, event=None):
         """Handle interval dropdown selection"""
@@ -473,7 +453,7 @@ class DOSGameRecorder:
             # Parse interval from selection
             interval = int(selection.split()[0])
             self.capture_interval = interval
-            self.interval_status.config(text=f"{interval} second{'s' if interval > 1 else ''}")
+            self.settings_status_label.config(text=f"{interval} second{'s' if interval > 1 else ''}")
 
     def apply_custom_interval(self):
         """Apply custom interval from entry"""
@@ -481,7 +461,7 @@ class DOSGameRecorder:
             interval = int(self.custom_entry.get())
             if 1 <= interval <= 300:
                 self.capture_interval = interval
-                self.interval_status.config(text=f"{interval} seconds (custom)")
+                self.settings_status_label.config(text=f"{interval} seconds (custom)")
                 self.interval_var.set(f"{interval} seconds (custom)")
                 self.custom_frame.pack_forget()
                 messagebox.showinfo("Success", f"Interval set to {interval} second{'s' if interval > 1 else ''}")
@@ -512,8 +492,8 @@ class DOSGameRecorder:
             self.root,
             text="",
             font=("Arial", 80, "bold"),
-            fg="red",
-            bg="yellow"
+            fg="#ffffff",
+            bg="#6366f1"
         )
         countdown_label.place(relx=0.5, rely=0.5, anchor="center")
 
@@ -559,9 +539,12 @@ class DOSGameRecorder:
                 x, y, w, h = roi
                 self.roi = {"top": y, "left": x, "width": w, "height": h}
 
-                self.region_status.config(text="✅ Selected", fg="#4caf50")
-                self.size_status.config(text=f"{w}x{h} at ({x},{y})", fg="#ffffff")
+                self.region_status_label.config(text=f"✅ {w}x{h}", fg="#4caf50")
                 self.record_btn.config(state='normal')
+
+                # Auto-collapse region section after selection
+                if not self.region_section_collapsed:
+                    self.toggle_region_section()
 
                 self.show_preview()
 
@@ -635,6 +618,10 @@ class DOSGameRecorder:
         self.folder_label.config(text=f"📂 Output: {self.session_dir}")
         self.view_folder_btn.config(state='normal')
         self.progress.pack(fill='x', pady=5)
+
+        # Auto-collapse settings section when recording starts
+        if not self.settings_section_collapsed:
+            self.toggle_settings_section()
 
         # Start capture thread
         self.capture_thread = threading.Thread(target=self.capture_loop, daemon=True)
