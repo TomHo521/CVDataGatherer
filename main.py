@@ -1,6 +1,6 @@
 """
-DOS Game Recorder - Enhanced GUI Version
-Captures DOS games from web browsers to create Roboflow-ready datasets
+CV Data Gatherer - Computer Vision Dataset Builder
+Captures screen regions to create Roboflow-ready datasets for computer vision training
 """
 
 import tkinter as tk
@@ -17,7 +17,7 @@ import subprocess
 import platform
 
 
-class DOSGameRecorder:
+class CVDataGatherer:
     def __init__(self):
         self.root = tk.Tk()
         self.root.title("CV Dataset Builder")
@@ -87,7 +87,7 @@ class DOSGameRecorder:
 
         self.region_toggle_label = tk.Label(
             region_header,
-            text="▼ ① Select Game Area",
+            text="▼ ① Select Capture Area",
             font=("Arial", 16, "bold"),
             bg=CARD_BG,
             fg=TEXT_PRIMARY,
@@ -136,7 +136,7 @@ class DOSGameRecorder:
 
         tk.Label(
             self.region_content_frame,
-            text="Draw a box around the game window",
+            text="Draw a box around the capture area",
             font=("Arial", 14),
             bg=CARD_BG,
             fg=TEXT_SECONDARY
@@ -424,11 +424,11 @@ class DOSGameRecorder:
         """Toggle region selection section collapse"""
         if self.region_section_collapsed:
             self.region_content_frame.pack(fill='x')
-            self.region_toggle_label.config(text="▼ ① Select Game Area")
+            self.region_toggle_label.config(text="▼ ① Select Capture Area")
             self.region_section_collapsed = False
         else:
             self.region_content_frame.pack_forget()
-            self.region_toggle_label.config(text="▶ ① Select Game Area")
+            self.region_toggle_label.config(text="▶ ① Select Capture Area")
             self.region_section_collapsed = True
 
     def toggle_settings_section(self):
@@ -476,11 +476,11 @@ class DOSGameRecorder:
             "Ready to Select",
             "After clicking OK:\n\n"
             "1. You'll have 3 SECONDS\n"
-            "2. QUICKLY switch to your browser\n"
+            "2. QUICKLY switch to your content window\n"
             "3. A screenshot will be taken\n"
-            "4. Draw a box around the game area\n"
+            "4. Draw a box around the capture area\n"
             "5. Press SPACE to confirm\n\n"
-            "Click OK, then switch to your browser!"
+            "Click OK, then switch to your content!"
         )
 
         if result:
@@ -523,7 +523,7 @@ class DOSGameRecorder:
                 img = cv2.cvtColor(img, cv2.COLOR_BGRA2BGR)
 
                 roi = cv2.selectROI(
-                    "Draw box around GAME AREA (SPACE=confirm, ESC=cancel)",
+                    "Draw box around CAPTURE AREA (SPACE=confirm, ESC=cancel)",
                     img,
                     fromCenter=False,
                     showCrosshair=True
@@ -765,5 +765,5 @@ class DOSGameRecorder:
 
 
 if __name__ == "__main__":
-    app = DOSGameRecorder()
+    app = CVDataGatherer()
     app.run()

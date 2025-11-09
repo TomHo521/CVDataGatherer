@@ -4,17 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This project captures screenshots of DOS games running in web browsers to create training datasets for computer vision annotation. The tool provides a floating sidebar interface for recording gameplay at configurable intervals, avoiding extraneous UI elements like browser chrome, navigation bars, etc. Output is structured for direct upload to Roboflow.
+This project captures screenshots from any screen region to create training datasets for computer vision annotation. The tool provides a floating sidebar interface for recording screen content at configurable intervals, avoiding extraneous UI elements. Output is structured for direct upload to Roboflow.
 
 ## Architecture
 
-### Main Application: dos_game_recorder.py
+### Main Application: main.py
 
 The application uses a tkinter-based GUI with threaded capture for non-blocking recording.
 
 **Core Components:**
 
-1. **DOSGameRecorder Class**: Main application controller
+1. **CVDataGatherer Class**: Main application controller
    - Manages UI state and recording lifecycle
    - Coordinates between GUI thread (tkinter) and capture thread
    - Handles metadata collection for Roboflow compatibility
@@ -97,12 +97,12 @@ pip install -r requirements.txt
 
 ### Run the Application
 ```bash
-python dos_game_recorder.py
+python main.py
 ```
 
 ### Test ROI Selection
 The `selectROI` window requires:
-- Click and drag to draw selection box
+- Click and drag to draw selection box around desired capture area
 - Press SPACE to confirm
 - Press ESC to cancel
 
@@ -112,7 +112,7 @@ The `selectROI` window requires:
 Hardcoded to `sct.monitors[1]` (primary monitor). Multi-monitor support would require monitor selection UI.
 
 ### ROI Persistence
-ROI is stored in instance variable and included in metadata, but not saved between sessions. Consider adding config file for repeated captures of the same game.
+ROI is stored in instance variable and included in metadata, but not saved between sessions. Consider adding config file for repeated captures of the same content.
 
 ### Thread Cleanup
 Capture thread is daemon, so it dies with main process. `stop_recording()` uses `join(timeout=2)` to wait for graceful shutdown.
@@ -123,4 +123,4 @@ Main window is hidden during ROI selection (`withdraw()`/`deiconify()`) to avoid
 ## Legacy Files
 
 - **record_with_window_selection.py**: Old CLI-based implementation (deprecated)
-- **main.py**: Code snippets/examples (deprecated)
+- **dos_game_recorder.py**: Previous version (renamed to main.py)
